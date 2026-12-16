@@ -1,10 +1,16 @@
+
 function Navbar() {
   return (
     <nav className="navbar">
-      <h2>Campus Flow</h2>
+      <div className="navbar-logo">
+        <h2>Campus Flow</h2>
+      </div>
 
       <div className="navbar-user">
-        <span>Welcome, Student</span>
+
+        <div className="user-info">
+          <span className="user-name">Mona</span>
+        </div>
       </div>
     </nav>
   );

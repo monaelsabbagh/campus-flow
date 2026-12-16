@@ -1,5 +1,6 @@
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
+import "../styles/Layout.css";
 import { Outlet } from "react-router-dom";
 
 function Layout() {

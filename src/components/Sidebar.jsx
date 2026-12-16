@@ -1,25 +1,38 @@
+
 import { NavLink } from "react-router-dom";
 
 function Sidebar() {
   return (
     <aside className="sidebar">
-      <h3>Menu</h3>
 
-      <NavLink to="/" end>
-        Dashboard
+      <div className="sidebar-title">
+        MENU
+      </div>
+
+      <NavLink to="/" end className="sidebar-link">
+        <span>🏠</span>
+        <span>Dashboard</span>
       </NavLink>
 
-      <NavLink to="/courses">
-        Courses
+      <NavLink to="/courses" className="sidebar-link">
+        <span>📚</span>
+        <span>Courses</span>
       </NavLink>
 
-      <NavLink to="/tasks">
-        Tasks
+      <NavLink to="/tasks" className="sidebar-link">
+        <span>📝</span>
+        <span>Tasks</span>
       </NavLink>
 
-      <NavLink to="/profile">
-        Profile & Settings
+      <div className="sidebar-title settings-title">
+        ACCOUNT
+      </div>
+
+      <NavLink to="/profile" className="sidebar-link">
+        <span>⚙️</span>
+        <span>Profile & Settings</span>
       </NavLink>
+
     </aside>
   );
 }
