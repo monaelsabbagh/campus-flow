@@ -1,198 +1,88 @@
-import "../styles/Dashboard.css";
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { ErrorState, LoadingState } from '../components/ui/States';
+import { StatusBadge } from '../components/ui/Badges';
 
-const stats = [
-  {
-    title: "Total Courses",
-    value: 6,
-    icon: "📚",
-    color: "purple",
-  },
-  {
-    title: "Total Tasks",
-    value: 24,
-    icon: "📝",
-    color: "blue",
-  },
-  {
-    title: "In Progress",
-    value: 8,
-    icon: "⏳",
-    color: "orange",
-  },
-  {
-    title: "Completed",
-    value: 12,
-    icon: "✅",
-    color: "green",
-  },
-];
+export function Dashboard() {
+  const { courses, tasks, loading, error, refetch } = useApp();
 
-const tasks = [
-  {
-    title: "Complete React Assignment",
-    course: "Web Development",
-    date: "Dec 18, 2026",
-    priority: "High",
-    status: "In Progress",
-  },
-  {
-    title: "Study Database Chapter 3",
-    course: "Database",
-    date: "Dec 20, 2026",
-    priority: "Medium",
-    status: "To Do",
-  },
-  {
-    title: "Prepare HCI Presentation",
-    course: "Human Computer Interaction",
-    date: "Dec 22, 2026",
-    priority: "High",
-    status: "Completed",
-  },
-];
+  const stats = useMemo(() => {
+    const byStatus = { 'To Do': 0, 'In Progress': 0, Completed: 0 };
+    tasks.forEach((t) => {
+      if (Object.hasOwn(byStatus, t.status)) byStatus[t.status] += 1;
+    });
+    const upcoming = [...tasks]
+      .filter((t) => t.status !== 'Completed' && t.dueDate)
+      .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
+      .slice(0, 5);
+    const recent = [...tasks]
+      .sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0))
+      .slice(0, 5);
+    return { byStatus, upcoming, recent };
+  }, [tasks]);
 
-function Dashboard() {
+  if (loading) return <LoadingState message="Loading dashboard..." />;
+  if (error) return <ErrorState message={error} onRetry={refetch} />;
+
   return (
-    <div className="dashboard">
-
-      {/* Welcome Section */}
-      <div className="welcome-section">
-        <div>
-          <h1>Welcome back, Mona! 👋</h1>
-          <p>Here's what's happening with your studies today.</p>
-        </div>
-
-        <div className="today-date">
-          <span>📅</span>
-          December 16, 2026
-        </div>
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
+        <StatCard label="Courses" value={courses.length} />
+        <StatCard label="Total Tasks" value={tasks.length} />
+        <StatCard label="To Do" value={stats.byStatus['To Do']} />
+        <StatCard label="In Progress" value={stats.byStatus['In Progress']} />
+        <StatCard label="Completed" value={stats.byStatus.Completed} />
       </div>
 
-      {/* Statistics Cards */}
-      <div className="stats-grid">
-        {stats.map((stat, index) => (
-          <div className="stat-card" key={index}>
-            <div className={`stat-icon ${stat.color}`}>
-              {stat.icon}
-            </div>
-
-            <div>
-              <p>{stat.title}</p>
-              <h2>{stat.value}</h2>
-            </div>
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className="rounded-xl border bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-semibold">Upcoming Deadlines</h2>
+            <Link to="/tasks" className="text-xs text-indigo-600 hover:underline">View all</Link>
           </div>
-        ))}
-      </div>
-
-      {/* Main Dashboard Content */}
-      <div className="dashboard-grid">
-
-        {/* Task Progress */}
-        <section className="dashboard-card">
-          <h2>Task Overview</h2>
-          <p className="section-description">
-            Track your task progress
-          </p>
-
-          <div className="progress-item">
-            <div className="progress-info">
-              <span>To Do</span>
-              <span>4 Tasks</span>
-            </div>
-            <div className="progress-bar">
-              <div className="progress-fill todo-fill"></div>
-            </div>
-          </div>
-
-          <div className="progress-item">
-            <div className="progress-info">
-              <span>In Progress</span>
-              <span>8 Tasks</span>
-            </div>
-            <div className="progress-bar">
-              <div className="progress-fill doing-fill"></div>
-            </div>
-          </div>
-
-          <div className="progress-item">
-            <div className="progress-info">
-              <span>Completed</span>
-              <span>12 Tasks</span>
-            </div>
-            <div className="progress-bar">
-              <div className="progress-fill completed-fill"></div>
-            </div>
-          </div>
-        </section>
-
-        {/* Upcoming Deadlines */}
-        <section className="dashboard-card">
-          <h2>Upcoming Deadlines</h2>
-          <p className="section-description">
-            Don't miss your upcoming tasks
-          </p>
-
-          {tasks.map((task, index) => (
-            <div className="deadline-item" key={index}>
-              <div>
-                <h4>{task.title}</h4>
-                <p>{task.course}</p>
-                <small>{task.date}</small>
-              </div>
-
-              <span className={`priority ${task.priority.toLowerCase()}`}>
-                {task.priority}
-              </span>
-            </div>
-          ))}
-        </section>
-
-      </div>
-
-      {/* Recent Tasks */}
-      <section className="dashboard-card recent-section">
-        <h2>Recent Tasks</h2>
-        <p className="section-description">
-          Your recently updated tasks
-        </p>
-
-        <div className="table-container">
-          <table>
-            <thead>
-              <tr>
-                <th>Task Name</th>
-                <th>Course</th>
-                <th>Due Date</th>
-                <th>Priority</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {tasks.map((task, index) => (
-                <tr key={index}>
-                  <td>{task.title}</td>
-                  <td>{task.course}</td>
-                  <td>{task.date}</td>
-                  <td>
-                    <span className={`priority ${task.priority.toLowerCase()}`}>
-                      {task.priority}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={`status ${task.status.toLowerCase().replace(" ", "-")}`}>
-                      {task.status}
-                    </span>
-                  </td>
-                </tr>
+          {stats.upcoming.length === 0 ? (
+            <p className="text-sm text-slate-500">No upcoming deadlines.</p>
+          ) : (
+            <ul className="space-y-2">
+              {stats.upcoming.map((task) => (
+                <li key={task.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm dark:bg-slate-800/60">
+                  <Link to={`/tasks/${task.id}`} className="font-medium hover:underline">{task.title}</Link>
+                  <span className="text-xs text-slate-500">{task.dueDate}</span>
+                </li>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            </ul>
+          )}
+        </section>
 
+        <section className="rounded-xl border bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-semibold">Recently Updated</h2>
+            <Link to="/courses" className="text-xs text-indigo-600 hover:underline">Courses</Link>
+          </div>
+          {stats.recent.length === 0 ? (
+            <p className="text-sm text-slate-500">No recent updates.</p>
+          ) : (
+            <ul className="space-y-2">
+              {stats.recent.map((task) => (
+                <li key={task.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm dark:bg-slate-800/60">
+                  <Link to={`/tasks/${task.id}`} className="font-medium hover:underline">{task.title}</Link>
+                  <StatusBadge status={task.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
 
-export default Dashboard;
+function StatCard({ label, value }) {
+  return (
+    <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <p className="text-xs text-slate-500">{label}</p>
+      <p className="mt-1 text-2xl font-bold">{value}</p>
+    </div>
+  );
+}

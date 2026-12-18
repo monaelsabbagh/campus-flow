@@ -1,0 +1,151 @@
+{
+  "courses": [
+    {
+      "id": "crs-cs304",
+      "code": "CS 304",
+      "name": "Operating Systems & Concurrency",
+      "instructor": "Dr. Nadia Mansour",
+      "description": "Process scheduling, memory virtualization, synchronization primitives, deadlocks, and POSIX file system internals with weekly C kernel labs.",
+      "credits": 4,
+      "semester": "Fall 2026",
+      "accentColor": "#2563EB",
+      "createdAt": "2026-12-15T13:55:45.004Z",
+      "updatedAt": "2026-12-15T13:55:45.004Z"
+    },
+    {
+      "id": "crs-se312",
+      "code": "SE 312",
+      "name": "Frontend Architecture & React Systems",
+      "instructor": "Prof. Karim El-Sayed",
+      "description": "Component composition, state machines, React Router, async REST integrations, accessibility engineering, and performance profiling.",
+      "credits": 3,
+      "semester": "Fall 2026",
+      "accentColor": "#0D9488",
+      "createdAt": "2026-12-15T13:55:45.004Z",
+      "updatedAt": "2026-12-18T13:55:45.004Z"
+    },
+    {
+      "id": "crs-db240",
+      "code": "CS 240",
+      "name": "Database Management Systems",
+      "instructor": "Dr. Hisham Tarek",
+      "description": "Relational algebra, B+ tree indexing, query optimization, ACID transactions, and normalization theory.",
+      "credits": 3,
+      "semester": "Fall 2026",
+      "accentColor": "#D97706",
+      "createdAt": "2026-12-15T13:55:45.004Z",
+      "updatedAt": "2026-12-15T13:55:45.004Z"
+    },
+    {
+      "id": "crs-math215",
+      "code": "MATH 215",
+      "name": "Probability & Stochastic Processes",
+      "instructor": "Dr. Salma Farouk",
+      "description": "Random variables, Markov chains, Bayesian inference, and queueing theory applied to networked systems.",
+      "credits": 3,
+      "semester": "Fall 2026",
+      "accentColor": "#4F46E5",
+      "createdAt": "2026-12-15T13:55:45.004Z",
+      "updatedAt": "2026-12-15T13:55:45.004Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "tsk-101",
+      "title": "Implement Multilevel Feedback Queue Scheduler",
+      "description": "Complete priority boost logic and context-switch timer hooks in proc.c, then run the concurrency stress suite.",
+      "courseId": "crs-cs304",
+      "dueDate": "2026-12-19",
+      "priority": "High",
+      "status": "In Progress",
+      "createdAt": "2026-12-15T13:55:45.004Z",
+      "updatedAt": "2026-12-18T13:55:45.004Z"
+    },
+    {
+      "id": "tsk-102",
+      "title": "Campus Flow API Integration & Routing Milestone",
+      "description": "Wire Axios CRUD endpoints for courses and tasks, verify dynamic detail routes, and add Portal confirmation modals.",
+      "courseId": "crs-se312",
+      "dueDate": "2026-12-20",
+      "priority": "High",
+      "status": "In Progress",
+      "createdAt": "2026-12-15T13:55:45.004Z",
+      "updatedAt": "2026-12-18T13:55:45.004Z"
+    },
+    {
+      "id": "tsk-103",
+      "title": "B+ Tree Split & Merge Unit Benchmarks",
+      "description": "Benchmark page splits under sequential and random key insertion for order-64 leaf nodes.",
+      "courseId": "crs-db240",
+      "dueDate": "2026-12-22",
+      "priority": "Medium",
+      "status": "To Do",
+      "createdAt": "2026-12-15T13:55:45.004Z",
+      "updatedAt": "2026-12-15T13:55:45.004Z"
+    },
+    {
+      "id": "tsk-104",
+      "title": "Markov Chain Stationary Distribution Problem Set",
+      "description": "Solve exercises 4.1 through 4.8 and verify ergodic convergence matrices in Python.",
+      "courseId": "crs-math215",
+      "dueDate": "2026-12-23",
+      "priority": "Medium",
+      "status": "To Do",
+      "createdAt": "2026-12-15T13:55:45.004Z",
+      "updatedAt": "2026-12-15T13:55:45.004Z"
+    },
+    {
+      "id": "tsk-105",
+      "title": "Review POSIX Semaphore Lab Notes",
+      "description": "Annotate producer-consumer bounded buffer examples before Thursday recitation.",
+      "courseId": "crs-cs304",
+      "dueDate": "2026-12-17",
+      "priority": "Low",
+      "status": "Completed",
+      "createdAt": "2026-12-15T13:55:45.004Z",
+      "updatedAt": "2026-12-15T13:55:45.004Z"
+    },
+    {
+      "id": "tsk-106",
+      "title": "Write Schema Normalization Case Study (3NF & BCNF)",
+      "description": "Document functional dependencies and lossless join decomposition steps for university enrollment dataset.",
+      "courseId": "crs-db240",
+      "dueDate": "2026-12-25",
+      "priority": "Low",
+      "status": "To Do",
+      "createdAt": "2026-12-15T13:55:45.004Z",
+      "updatedAt": "2026-12-15T13:55:45.004Z"
+    },
+    {
+      "id": "tsk-107",
+      "title": "Accessibility Audit on Course Form Controls",
+      "description": "Verify focus-visible rings, keyboard Escape handling, and ARIA labels across modal dialogs.",
+      "courseId": "crs-se312",
+      "dueDate": "2026-12-16",
+      "priority": "Medium",
+      "status": "Completed",
+      "createdAt": "2026-12-15T13:55:45.004Z",
+      "updatedAt": "2026-12-15T13:55:45.004Z"
+    }
+  ],
+  "profile": {
+    "id": "usr-student-1",
+    "fullName": "Laila Hassan",
+    "email": "laila.hassan@university.edu",
+    "university": "Cairo Institute of Technology",
+    "major": "Computer Science & Software Engineering",
+    "academicYear": "Junior (Year 3)",
+    "studentId": "2024-CS-0842",
+    "bio": "Undergraduate CS student focusing on distributed systems, clean frontend engineering, and human-centered productivity tools.",
+    "avatarUrl": "/src/assets/images/student_profile_avatar_1797601935883.jpg",
+    "preferences": {
+      "theme": "light",
+      "defaultTaskView": "list",
+      "compactMode": false,
+      "showCompletedOnDashboard": true
+    },
+    "updatedAt": "2026-12-18T13:55:45.004Z",
+    "theme": "light"
+  },
+  "$schema": "./node_modules/json-server/schema.json"
+}
