@@ -23,9 +23,7 @@ export const DEFAULT_FILTERS = {
   sortBy: 'due-asc',
 };
 
-/**
- * Returns today's local date string in YYYY-MM-DD format for date comparisons.
- */
+
 function getTodayKey() {
   const now = new Date();
   const y = now.getFullYear();
@@ -34,17 +32,13 @@ function getTodayKey() {
   return `${y}-${m}-${d}`;
 }
 
-/**
- * Checks whether an incomplete task's due date is strictly before today.
- */
+
 export function isTaskOverdue(task) {
   if (!task?.dueDate || task.status === 'Completed') return false;
   return task.dueDate < getTodayKey();
 }
 
-/**
- * Formats a YYYY-MM-DD date string into a short readable date (e.g., "Dec 23, 2026").
- */
+
 export function formatDueDate(dateString) {
   if (!dateString) return 'No due date';
   const [year, month, day] = dateString.split('-').map(Number);
@@ -56,18 +50,14 @@ export function formatDueDate(dateString) {
   });
 }
 
-/**
- * Extracts day number safely from YYYY-MM-DD without timezone shifting.
- */
+
 export function getDueDayNumber(dateString) {
   if (!dateString) return '--';
   const parts = dateString.split('-');
   return parts.length === 3 ? String(Number(parts[2])) : '--';
 }
 
-/**
- * Computes summary counts for tasks.
- */
+
 export function getTaskStats(tasks) {
   return tasks.reduce(
     (acc, task) => {
@@ -82,9 +72,7 @@ export function getTaskStats(tasks) {
   );
 }
 
-/**
- * Applies combined search, status, priority, and course filters, then sorts the result.
- */
+
 export function filterAndSortTasks(
   tasks,
   { search = '', status = 'All', priority = 'All', courseId = 'All', sortBy = 'due-asc' }
@@ -136,9 +124,7 @@ export function filterAndSortTasks(
   });
 }
 
-/**
- * Counts how many optional filter controls are currently active.
- */
+
 export function countActiveFilters({ search = '', status, priority, courseId }) {
   let count = 0;
   if (search.trim()) count += 1;
