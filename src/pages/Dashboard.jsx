@@ -1,4 +1,3 @@
-// src/pages/DashboardPage.jsx
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
@@ -22,9 +21,25 @@ function DonutStat({ label, count, total, color }) {
   );
 }
 
+function parseDateParts(dateStr) {
+  if (!dateStr) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr));
+  if (match) {
+    return {
+      year: Number(match[1]),
+      month: Number(match[2]) - 1,
+      day: Number(match[3]),
+    };
+  }
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return null;
+  return { year: d.getFullYear(), month: d.getMonth(), day: d.getDate() };
+}
+
 export default function DashboardPage() {
   const { courses, tasks, loading, error, fetchAll, quickSearch } = useApp();
   const [monthOffset, setMonthOffset] = useState(0);
+  const [selectedDay, setSelectedDay] = useState(null);
 
   const courseMap = useMemo(
     () => Object.fromEntries(courses.map((c) => [String(c.id), c])),
@@ -34,10 +49,36 @@ export default function DashboardPage() {
   const filteredTasks = useMemo(() => {
     const q = quickSearch.trim().toLowerCase();
     if (!q) return tasks;
-    return tasks.filter((t) => t.title.toLowerCase().includes(q));
+    return tasks.filter((t) => (t.title || '').toLowerCase().includes(q));
   }, [tasks, quickSearch]);
 
-  if (loading) return <LoadingState label="Loading dashboard..." />;
+  const baseDate = new Date(2026, 11 + monthOffset, 1);
+  const year = baseDate.getFullYear();
+  const month = baseDate.getMonth();
+  const monthLabel = baseDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const firstDay = baseDate.getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const monthTasks = useMemo(() => {
+    return filteredTasks.filter((t) => {
+      const parts = parseDateParts(t.dueDate);
+      return parts && parts.year === year && parts.month === month;
+    });
+  }, [filteredTasks, year, month]);
+
+  const dueDays = useMemo(() => {
+    return new Set(monthTasks.map((t) => parseDateParts(t.dueDate)?.day).filter(Boolean));
+  }, [monthTasks]);
+
+  const scheduleTasks = useMemo(() => {
+    if (!selectedDay) return monthTasks.length ? monthTasks : filteredTasks.slice(0, 3);
+    return filteredTasks.filter((t) => {
+      const parts = parseDateParts(t.dueDate);
+      return parts && parts.year === year && parts.month === month && parts.day === selectedDay;
+    });
+  }, [selectedDay, monthTasks, filteredTasks, year, month]);
+
+  if (loading) return <LoadingState message="Loading dashboard..." />;
   if (error) return <ErrorState message={error} onRetry={fetchAll} />;
 
   const total = filteredTasks.length;
@@ -53,23 +94,6 @@ export default function DashboardPage() {
   const recent = [...filteredTasks]
     .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
     .slice(0, 2);
-
- 
-  const baseDate = new Date(2026, 11 + monthOffset, 1);
-  const year = baseDate.getFullYear();
-  const month = baseDate.getMonth();
-  const monthLabel = baseDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  const firstDay = baseDate.getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const dueDays = new Set(
-    filteredTasks
-      .filter((t) => t.dueDate)
-      .map((t) => {
-        const d = new Date(t.dueDate);
-        return d.getFullYear() === year && d.getMonth() === month ? d.getDate() : null;
-      })
-      .filter(Boolean)
-  );
 
   const cells = [];
   for (let i = 0; i < firstDay; i++) cells.push({ day: '', empty: true });
@@ -107,7 +131,7 @@ export default function DashboardPage() {
             ) : (
               upcoming.map((t) => {
                 const c = courseMap[String(t.courseId)];
-                const dayNum = t.dueDate ? new Date(t.dueDate).getDate() : '--';
+                const dayNum = parseDateParts(t.dueDate)?.day ?? '--';
                 return (
                   <Link key={t.id} to={`/tasks/${t.id}`} className="white-row">
                     <div className="date-badge">{dayNum}</div>
@@ -126,47 +150,92 @@ export default function DashboardPage() {
         </div>
 
         <section className="panel stack">
-          <h3>My Schedule</h3>
+          <div className="row between">
+            <h3>My Schedule {selectedDay ? `· Day ${selectedDay}` : ''}</h3>
+            {selectedDay && (
+              <button
+                type="button"
+                className="icon-btn small"
+                onClick={() => setSelectedDay(null)}
+              >
+                Show all
+              </button>
+            )}
+          </div>
+
           <div className="schedule-grid">
             <div className="calendar-box">
               <div className="cal-head">
-                <button className="icon-btn" onClick={() => setMonthOffset((m) => m - 1)}>‹</button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => {
+                    setMonthOffset((m) => m - 1);
+                    setSelectedDay(null);
+                  }}
+                >
+                  ‹
+                </button>
                 <strong>{monthLabel}</strong>
-                <button className="icon-btn" onClick={() => setMonthOffset((m) => m + 1)}>›</button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => {
+                    setMonthOffset((m) => m + 1);
+                    setSelectedDay(null);
+                  }}
+                >
+                  ›
+                </button>
               </div>
+
               <div className="cal-weekdays">
                 {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
                   <span key={i}>{d}</span>
                 ))}
               </div>
+
               <div className="cal-days">
-                {cells.map((cell, idx) => (
-                  <span
-                    key={idx}
-                    className={`cal-day ${cell.empty ? 'empty' : ''} ${
-                      dueDays.has(cell.day) ? 'has-due' : ''
-                    }`}
-                  >
-                    {cell.day}
-                  </span>
-                ))}
+                {cells.map((cell, idx) => {
+                  const isSelected = !cell.empty && selectedDay === cell.day;
+                  const hasDue = !cell.empty && dueDays.has(cell.day);
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={cell.empty}
+                      onClick={() => setSelectedDay((prev) => (prev === cell.day ? null : cell.day))}
+                      className={`cal-day ${cell.empty ? 'empty' : ''} ${hasDue ? 'has-due' : ''} ${
+                        isSelected ? 'is-selected' : ''
+                      }`}
+                    >
+                      {cell.day}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div className="stack">
-              {filteredTasks.slice(0, 3).map((t) => {
-                const c = courseMap[String(t.courseId)];
-                const dayNum = t.dueDate ? new Date(t.dueDate).getDate() : '--';
-                return (
-                  <Link key={t.id} to={`/tasks/${t.id}`} className="white-row">
-                    <div className="date-badge soft">{dayNum}</div>
-                    <div className="grow">
-                      <div className="row-title">{t.title}</div>
-                      <div className="muted small">{t.status} · {c?.code || 'General'}</div>
-                    </div>
-                  </Link>
-                );
-              })}
+              {scheduleTasks.length === 0 ? (
+                <EmptyState title="No tasks on this day" />
+              ) : (
+                scheduleTasks.map((t) => {
+                  const c = courseMap[String(t.courseId)];
+                  const dayNum = parseDateParts(t.dueDate)?.day ?? '--';
+                  return (
+                    <Link key={t.id} to={`/tasks/${t.id}`} className="white-row">
+                      <div className="date-badge soft">{dayNum}</div>
+                      <div className="grow">
+                        <div className="row-title">{t.title}</div>
+                        <div className="muted small">
+                          {t.status} · {c?.code || 'General'}
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })
+              )}
             </div>
           </div>
         </section>
