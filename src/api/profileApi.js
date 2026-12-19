@@ -1,4 +1,3 @@
-
 import { axiosClient } from './axiosClient';
 
 const DEFAULT_PROFILE = {
@@ -25,8 +24,20 @@ export const profileApi = {
 
   async patch(payload) {
     const current = await this.get().catch(() => DEFAULT_PROFILE);
+    const id = current?.id || '1';
     const nextPayload = { ...DEFAULT_PROFILE, ...current, ...payload };
-    const { data } = await axiosClient.put('/profile', nextPayload);
-    return data;
+
+    try {
+      const { data } = await axiosClient.patch('/profile', nextPayload);
+      return data;
+    } catch {
+      try {
+        const { data } = await axiosClient.put('/profile', nextPayload);
+        return data;
+      } catch {
+        const { data } = await axiosClient.put(`/profile/${encodeURIComponent(id)}`, nextPayload);
+        return data;
+      }
+    }
   },
 };
