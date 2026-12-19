@@ -1,16 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { coursesApi } from '../api/coursesApi';
 import { tasksApi } from '../api/tasksApi';
-import { userApi } from '../api/userApi';
+import { profileApi } from '../api/profileApi';
 
 const AppContext = createContext(null);
+
+const DEFAULT_USER = { name: 'Maya Lin', email: '', major: 'CS & HCI · Junior' };
 
 export function AppProvider({ children }) {
   const [courses, setCourses] = useState([]);
   const [tasks, setTasks] = useState([]);
-  const [user, setUser] = useState({ name: 'Student', email: '' });
+  const [user, setUser] = useState(DEFAULT_USER);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const [quickSearch, setQuickSearch] = useState('');
+  const [quickTaskOpen, setQuickTaskOpen] = useState(false);
 
   const fetchAll = useCallback(async () => {
     setLoading(true);
@@ -19,11 +24,11 @@ export function AppProvider({ children }) {
       const [coursesData, tasksData, userData] = await Promise.all([
         coursesApi.getAll(),
         tasksApi.getAll(),
-        userApi.get().catch(() => ({ name: 'Student', email: '' })),
+        profileApi.get().catch(() => DEFAULT_USER),
       ]);
-      setCourses(coursesData);
-      setTasks(tasksData);
-      if (userData) setUser(userData);
+      setCourses(Array.isArray(coursesData) ? coursesData : []);
+      setTasks(Array.isArray(tasksData) ? tasksData : []);
+      if (userData) setUser({ ...DEFAULT_USER, ...userData });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -42,7 +47,8 @@ export function AppProvider({ children }) {
   };
 
   const updateCourse = async (id, payload) => {
-    const updated = await coursesApi.update(id, payload);
+    const current = courses.find((c) => String(c.id) === String(id)) || {};
+    const updated = await coursesApi.update(id, { ...current, ...payload });
     setCourses((prev) => prev.map((c) => (String(c.id) === String(id) ? updated : c)));
     return updated;
   };
@@ -60,7 +66,8 @@ export function AppProvider({ children }) {
   };
 
   const updateTask = async (id, payload) => {
-    const updated = await tasksApi.patch(id, payload);
+    const current = tasks.find((t) => String(t.id) === String(id)) || {};
+    const updated = await tasksApi.patch(id, { ...current, ...payload });
     setTasks((prev) => prev.map((t) => (String(t.id) === String(id) ? updated : t)));
     return updated;
   };
@@ -71,8 +78,8 @@ export function AppProvider({ children }) {
   };
 
   const updateUser = async (payload) => {
-    const updated = await userApi.patch(payload);
-    setUser(updated);
+    const updated = await profileApi.patch(payload);
+    setUser((prev) => ({ ...prev, ...updated }));
     return updated;
   };
 
@@ -84,7 +91,12 @@ export function AppProvider({ children }) {
         user,
         loading,
         error,
+        fetchAll,
         refetch: fetchAll,
+        quickSearch,
+        setQuickSearch,
+        quickTaskOpen,
+        setQuickTaskOpen,
         addCourse,
         updateCourse,
         deleteCourse,

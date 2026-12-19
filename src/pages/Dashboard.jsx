@@ -1,88 +1,209 @@
-import { useMemo } from 'react';
+// src/pages/DashboardPage.jsx
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { ErrorState, LoadingState } from '../components/ui/States';
-import { StatusBadge } from '../components/ui/Badges';
+import { EmptyState, ErrorState, LoadingState } from '../components/ui/StateViews';
 
-export function Dashboard() {
-  const { courses, tasks, loading, error, refetch } = useApp();
-
-  const stats = useMemo(() => {
-    const byStatus = { 'To Do': 0, 'In Progress': 0, Completed: 0 };
-    tasks.forEach((t) => {
-      if (Object.hasOwn(byStatus, t.status)) byStatus[t.status] += 1;
-    });
-    const upcoming = [...tasks]
-      .filter((t) => t.status !== 'Completed' && t.dueDate)
-      .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
-      .slice(0, 5);
-    const recent = [...tasks]
-      .sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0))
-      .slice(0, 5);
-    return { byStatus, upcoming, recent };
-  }, [tasks]);
-
-  if (loading) return <LoadingState message="Loading dashboard..." />;
-  if (error) return <ErrorState message={error} onRetry={refetch} />;
+function DonutStat({ label, count, total, color }) {
+  const pct = total ? Math.round((count / total) * 100) : 0;
+  const deg = Math.round((pct / 100) * 360);
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
-        <StatCard label="Courses" value={courses.length} />
-        <StatCard label="Total Tasks" value={tasks.length} />
-        <StatCard label="To Do" value={stats.byStatus['To Do']} />
-        <StatCard label="In Progress" value={stats.byStatus['In Progress']} />
-        <StatCard label="Completed" value={stats.byStatus.Completed} />
+    <div className="donut-card">
+      <div className="donut-title">{label}</div>
+      <div
+        className="donut-ring"
+        style={{ background: `conic-gradient(${color} ${deg}deg, rgba(255,255,255,0.22) 0deg)` }}
+      >
+        <div className="donut-hole">{pct}%</div>
       </div>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="rounded-xl border bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-semibold">Upcoming Deadlines</h2>
-            <Link to="/tasks" className="text-xs text-indigo-600 hover:underline">View all</Link>
-          </div>
-          {stats.upcoming.length === 0 ? (
-            <p className="text-sm text-slate-500">No upcoming deadlines.</p>
-          ) : (
-            <ul className="space-y-2">
-              {stats.upcoming.map((task) => (
-                <li key={task.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm dark:bg-slate-800/60">
-                  <Link to={`/tasks/${task.id}`} className="font-medium hover:underline">{task.title}</Link>
-                  <span className="text-xs text-slate-500">{task.dueDate}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="rounded-xl border bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-semibold">Recently Updated</h2>
-            <Link to="/courses" className="text-xs text-indigo-600 hover:underline">Courses</Link>
-          </div>
-          {stats.recent.length === 0 ? (
-            <p className="text-sm text-slate-500">No recent updates.</p>
-          ) : (
-            <ul className="space-y-2">
-              {stats.recent.map((task) => (
-                <li key={task.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm dark:bg-slate-800/60">
-                  <Link to={`/tasks/${task.id}`} className="font-medium hover:underline">{task.title}</Link>
-                  <StatusBadge status={task.status} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+      <div className="donut-sub">{count} of {total} tasks</div>
     </div>
   );
 }
 
-function StatCard({ label, value }) {
+export default function DashboardPage() {
+  const { courses, tasks, loading, error, fetchAll, quickSearch } = useApp();
+  const [monthOffset, setMonthOffset] = useState(0);
+
+  const courseMap = useMemo(
+    () => Object.fromEntries(courses.map((c) => [String(c.id), c])),
+    [courses]
+  );
+
+  const filteredTasks = useMemo(() => {
+    const q = quickSearch.trim().toLowerCase();
+    if (!q) return tasks;
+    return tasks.filter((t) => t.title.toLowerCase().includes(q));
+  }, [tasks, quickSearch]);
+
+  if (loading) return <LoadingState label="Loading dashboard..." />;
+  if (error) return <ErrorState message={error} onRetry={fetchAll} />;
+
+  const total = filteredTasks.length;
+  const todoCount = filteredTasks.filter((t) => t.status === 'To Do').length;
+  const progressCount = filteredTasks.filter((t) => t.status === 'In Progress').length;
+  const doneCount = filteredTasks.filter((t) => t.status === 'Completed').length;
+
+  const upcoming = [...filteredTasks]
+    .filter((t) => t.dueDate && t.status !== 'Completed')
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .slice(0, 3);
+
+  const recent = [...filteredTasks]
+    .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+    .slice(0, 2);
+
+ 
+  const baseDate = new Date(2026, 11 + monthOffset, 1);
+  const year = baseDate.getFullYear();
+  const month = baseDate.getMonth();
+  const monthLabel = baseDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const firstDay = baseDate.getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const dueDays = new Set(
+    filteredTasks
+      .filter((t) => t.dueDate)
+      .map((t) => {
+        const d = new Date(t.dueDate);
+        return d.getFullYear() === year && d.getMonth() === month ? d.getDate() : null;
+      })
+      .filter(Boolean)
+  );
+
+  const cells = [];
+  for (let i = 0; i < firstDay; i++) cells.push({ day: '', empty: true });
+  for (let d = 1; d <= daysInMonth; d++) cells.push({ day: d, empty: false });
+
   return (
-    <div className="rounded-xl border bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-bold">{value}</p>
+    <div className="dash-grid">
+      <div className="dash-main stack lg">
+        <div className="grid-2">
+          <section className="panel stack">
+            <h3>Linked Courses</h3>
+            {courses.length === 0 ? (
+              <EmptyState title="No courses yet" />
+            ) : (
+              courses.slice(0, 3).map((c) => (
+                <Link key={c.id} to={`/courses/${c.id}`} className="white-row">
+                  <div className="course-avatar">{c.code?.slice(0, 2) || 'C'}</div>
+                  <div className="grow">
+                    <div className="row-title">{c.name}</div>
+                    <div className="muted small">
+                      {c.code} · {c.instructor || 'Instructor TBA'}
+                    </div>
+                  </div>
+                  <span className="arrow-circle">→</span>
+                </Link>
+              ))
+            )}
+            <Link to="/courses" className="see-more">See more ›</Link>
+          </section>
+
+          <section className="panel stack">
+            <h3>Upcoming Deadlines</h3>
+            {upcoming.length === 0 ? (
+              <EmptyState title="No upcoming deadlines" />
+            ) : (
+              upcoming.map((t) => {
+                const c = courseMap[String(t.courseId)];
+                const dayNum = t.dueDate ? new Date(t.dueDate).getDate() : '--';
+                return (
+                  <Link key={t.id} to={`/tasks/${t.id}`} className="white-row">
+                    <div className="date-badge">{dayNum}</div>
+                    <div className="grow">
+                      <div className="row-title">{t.title}</div>
+                      <div className="muted small">
+                        {c?.code || 'Course'} · {t.priority} Priority · {t.dueDate}
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })
+            )}
+            <Link to="/tasks" className="see-more">See more ›</Link>
+          </section>
+        </div>
+
+        <section className="panel stack">
+          <h3>My Schedule</h3>
+          <div className="schedule-grid">
+            <div className="calendar-box">
+              <div className="cal-head">
+                <button className="icon-btn" onClick={() => setMonthOffset((m) => m - 1)}>‹</button>
+                <strong>{monthLabel}</strong>
+                <button className="icon-btn" onClick={() => setMonthOffset((m) => m + 1)}>›</button>
+              </div>
+              <div className="cal-weekdays">
+                {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+                  <span key={i}>{d}</span>
+                ))}
+              </div>
+              <div className="cal-days">
+                {cells.map((cell, idx) => (
+                  <span
+                    key={idx}
+                    className={`cal-day ${cell.empty ? 'empty' : ''} ${
+                      dueDays.has(cell.day) ? 'has-due' : ''
+                    }`}
+                  >
+                    {cell.day}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="stack">
+              {filteredTasks.slice(0, 3).map((t) => {
+                const c = courseMap[String(t.courseId)];
+                const dayNum = t.dueDate ? new Date(t.dueDate).getDate() : '--';
+                return (
+                  <Link key={t.id} to={`/tasks/${t.id}`} className="white-row">
+                    <div className="date-badge soft">{dayNum}</div>
+                    <div className="grow">
+                      <div className="row-title">{t.title}</div>
+                      <div className="muted small">{t.status} · {c?.code || 'General'}</div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section className="panel stack">
+          <div className="row between">
+            <h3>Recently Updated Tasks</h3>
+            <span className="muted small">Updated Today</span>
+          </div>
+          <div className="grid-2">
+            {recent.length === 0 ? (
+              <EmptyState title="No recent tasks" />
+            ) : (
+              recent.map((t) => {
+                const c = courseMap[String(t.courseId)];
+                return (
+                  <Link key={t.id} to={`/tasks/${t.id}`} className="white-row">
+                    <div className="course-avatar soft">{c?.code?.slice(0, 3) || 'TSK'}</div>
+                    <div className="grow">
+                      <div className="muted small">{c?.code || 'TASK'}</div>
+                      <div className="row-title">{t.title}</div>
+                      <div className="teal small">{t.status}</div>
+                    </div>
+                  </Link>
+                );
+              })
+            )}
+          </div>
+        </section>
+      </div>
+
+      <aside className="dash-side stack">
+        <DonutStat label="To Do" count={todoCount} total={total} color="#d97a8a" />
+        <DonutStat label="In Progress" count={progressCount} total={total} color="#76c5b8" />
+        <DonutStat label="Completed" count={doneCount} total={total} color="#e5b84b" />
+        <Link to="/tasks" className="see-more center-link">See more →</Link>
+      </aside>
     </div>
   );
 }
