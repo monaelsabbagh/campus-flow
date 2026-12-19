@@ -17,12 +17,17 @@ const [saveMessage, setSaveMessage] = useState('');
 const nameInputRef = useRef(null);
 
 useEffect(() => { if (!loading && !error) nameInputRef.current?.focus({ preventScroll: true }); }, [loading, error]);
+useEffect(() => {
+  if (!saveMessage) return;
+  const timer = setTimeout(() => setSaveMessage(''), 3000);
+  return () => clearTimeout(timer);
+}, [saveMessage]);
 
 
 async function handleSave() {
   const name = (draftName ?? user?.name ?? '').trim();
     if (!name) return;
-    setSaveMessage('');
+    setSaveMessage('✅ Changes saved');
     try {
       await updateUser({ name, email: draftEmail ?? user?.email ?? '', major: draftMajor ?? user?.major ?? '', semester: draftSemester ?? user?.semester ?? '' });
         setSaveMessage('Changes saved.');
@@ -40,16 +45,19 @@ if (!user) return <p className="panel">No profile data yet.</p>;
 
   return <div className="stack lg"><h1>Profile & Settings</h1><p className="muted">Manage your student profile.</p>
   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-  <label className="white-row">Full Name <input ref={nameInputRef} value={draftName ?? user?.name ?? ''} onChange={(e) => setDraftName(e.target.value)} /></label>
-<label className="white-row">University Email <input type="email" value={draftEmail ?? user?.email ?? ''} onChange={(e) => setDraftEmail(e.target.value)} /></label>
 
-<label className="white-row">Major / Program <input value={draftMajor ?? user?.major ?? ''} onChange={(e) => setDraftMajor(e.target.value)} /></label>
+ <label className="white-row">Full Name <input ref={nameInputRef} value={draftName ?? ''} placeholder={user?.name ?? ''} onChange={(e) => setDraftName(e.target.value)} /></label>
 
-<label className="white-row">Current Semester <input value={draftSemester ?? user?.semester ?? ''} onChange={(e) => setDraftSemester(e.target.value)} /></label>
+
+<label className="white-row">University Email <input type="email" value={draftEmail ?? ''} placeholder={user?.email ?? ''} onChange={(e) => setDraftEmail(e.target.value)} /></label>
+
+<label className="white-row">Major / Program <input value={draftMajor ?? ''} placeholder={user?.major ?? ''} onChange={(e) => setDraftMajor(e.target.value)} /></label>
+
+<label className="white-row">Current Semester <input value={draftSemester ?? ''} placeholder={user?.semester ?? ''} onChange={(e) => setDraftSemester(e.target.value)} /></label>
 </div>
 <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
 <button type="button" className="btn" onClick={handleSave}>Save Changes</button>
-<span role="status" className="muted">{saveMessage}</span>
+<span role="status" className="teal">{saveMessage}</span>
 </div>
 <section className="panel"><h2>Theme & Workspace Preferences</h2><p className="muted">Choose how your workspace looks.</p>
 
