@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { userApi } from '../api/userApi';
+import { profileApi } from '../api/profileApi';
 
 const ThemeContext = createContext(null);
 
@@ -10,13 +10,14 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.dataset.theme = theme;
     localStorage.setItem('cf_theme', theme);
   }, [theme]);
 
   const setTheme = async (nextTheme) => {
     setThemeState(nextTheme);
     try {
-      await userApi.patch({ theme: nextTheme });
+      await profileApi.patch({ theme: nextTheme });
     } catch {
       // Keep local preference if API is temporarily unavailable
     }
