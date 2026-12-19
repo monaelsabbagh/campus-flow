@@ -12,12 +12,19 @@ const [draftEmail, setDraftEmail] = useState(null);
 const [draftMajor, setDraftMajor] = useState(null);
 
 const [draftSemester, setDraftSemester] = useState(null);
+
+const [saveMessage, setSaveMessage] = useState('');
+
+
+
 async function handleSave() {
   const name = (draftName ?? user?.name ?? '').trim();
     if (!name) return;
     try {
       await updateUser({ name, email: draftEmail ?? user?.email ?? '', major: draftMajor ?? user?.major ?? '', semester: draftSemester ?? user?.semester ?? '' });
-        } catch { window.alert('Could not save changes. Please try again.'); }
+        setSaveMessage('Changes saved.');
+      
+    }catch { window.alert('Could not save changes. Please try again.'); }
         }
 
 
@@ -37,8 +44,9 @@ if (!user) return <p className="panel">No profile data yet.</p>;
 
 <label className="white-row">Current Semester <input value={draftSemester ?? user?.semester ?? ''} onChange={(e) => setDraftSemester(e.target.value)} /></label>
 </div>
-<div className="mt-4 flex justify-end">
+<div className="mt-4 flex flex-wrap items-center justify-end gap-3">
 <button type="button" className="btn" onClick={handleSave}>Save Changes</button>
+<span role="status" className="muted">{saveMessage}</span>
 </div>
 <section className="panel"><h2>Theme & Workspace Preferences</h2><p className="muted">Choose how your workspace looks.</p>
 
