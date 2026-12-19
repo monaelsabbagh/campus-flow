@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { coursesApi } from '../api/coursesApi';
 import { tasksApi } from '../api/tasksApi';
 import { profileApi } from '../api/profileApi';
+import { loadLocalStore, saveLocalStore } from '../utils/localStore';
 
 const AppContext = createContext(null);
 
@@ -17,24 +18,61 @@ export function AppProvider({ children }) {
   const [quickSearch, setQuickSearch] = useState('');
   const [quickTaskOpen, setQuickTaskOpen] = useState(false);
 
+  const latestRef = useRef({ courses: [], tasks: [], user: DEFAULT_USER });
+
+  const commitState = useCallback((partial, { persist = true } = {}) => {
+    const next = { ...latestRef.current, ...partial };
+    latestRef.current = next;
+    if (partial.courses !== undefined) setCourses(next.courses);
+    if (partial.tasks !== undefined) setTasks(next.tasks);
+    if (partial.user !== undefined) setUser(next.user);
+    if (persist) {
+      saveLocalStore({
+        courses: next.courses,
+        tasks: next.tasks,
+        profile: next.user,
+      });
+    }
+  }, []);
+
   const fetchAll = useCallback(async () => {
     setLoading(true);
     setError(null);
+    const localSnapshot = loadLocalStore();
+
     try {
       const [coursesData, tasksData, userData] = await Promise.all([
         coursesApi.getAll(),
         tasksApi.getAll(),
         profileApi.get().catch(() => DEFAULT_USER),
       ]);
-      setCourses(Array.isArray(coursesData) ? coursesData : []);
-      setTasks(Array.isArray(tasksData) ? tasksData : []);
-      if (userData) setUser({ ...DEFAULT_USER, ...userData });
+
+      commitState(
+        {
+          courses: Array.isArray(coursesData) ? coursesData : [],
+          tasks: Array.isArray(tasksData) ? tasksData : [],
+          user: { ...DEFAULT_USER, ...(userData || {}) },
+        },
+        { persist: true }
+      );
     } catch (err) {
-      setError(err.message);
+      if (localSnapshot) {
+        commitState(
+          {
+            courses: localSnapshot.courses,
+            tasks: localSnapshot.tasks,
+            user: { ...DEFAULT_USER, ...(localSnapshot.profile || {}) },
+          },
+          { persist: false }
+        );
+        setError(null);
+      } else {
+        setError(err.message);
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [commitState]);
 
   useEffect(() => {
     fetchAll();
@@ -42,44 +80,52 @@ export function AppProvider({ children }) {
 
   const addCourse = async (payload) => {
     const created = await coursesApi.create(payload);
-    setCourses((prev) => [...prev, created]);
+    commitState({ courses: [...latestRef.current.courses, created] });
     return created;
   };
 
   const updateCourse = async (id, payload) => {
-    const current = courses.find((c) => String(c.id) === String(id)) || {};
+    const current = latestRef.current.courses.find((c) => String(c.id) === String(id)) || {};
     const updated = await coursesApi.update(id, { ...current, ...payload });
-    setCourses((prev) => prev.map((c) => (String(c.id) === String(id) ? updated : c)));
+    commitState({
+      courses: latestRef.current.courses.map((c) => (String(c.id) === String(id) ? updated : c)),
+    });
     return updated;
   };
 
   const deleteCourse = async (id) => {
     await coursesApi.removeWithTasks(id);
-    setCourses((prev) => prev.filter((c) => String(c.id) !== String(id)));
-    setTasks((prev) => prev.filter((t) => String(t.courseId) !== String(id)));
+    commitState({
+      courses: latestRef.current.courses.filter((c) => String(c.id) !== String(id)),
+      tasks: latestRef.current.tasks.filter((t) => String(t.courseId) !== String(id)),
+    });
   };
 
   const addTask = async (payload) => {
     const created = await tasksApi.create(payload);
-    setTasks((prev) => [...prev, created]);
+    commitState({ tasks: [...latestRef.current.tasks, created] });
     return created;
   };
 
   const updateTask = async (id, payload) => {
-    const current = tasks.find((t) => String(t.id) === String(id)) || {};
+    const current = latestRef.current.tasks.find((t) => String(t.id) === String(id)) || {};
     const updated = await tasksApi.patch(id, { ...current, ...payload });
-    setTasks((prev) => prev.map((t) => (String(t.id) === String(id) ? updated : t)));
+    commitState({
+      tasks: latestRef.current.tasks.map((t) => (String(t.id) === String(id) ? updated : t)),
+    });
     return updated;
   };
 
   const deleteTask = async (id) => {
     await tasksApi.remove(id);
-    setTasks((prev) => prev.filter((t) => String(t.id) !== String(id)));
+    commitState({
+      tasks: latestRef.current.tasks.filter((t) => String(t.id) !== String(id)),
+    });
   };
 
   const updateUser = async (payload) => {
     const updated = await profileApi.patch(payload);
-    setUser((prev) => ({ ...prev, ...updated }));
+    commitState({ user: { ...latestRef.current.user, ...updated } });
     return updated;
   };
 
