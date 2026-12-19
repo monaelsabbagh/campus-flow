@@ -31,7 +31,14 @@ function getActiveNavIndex(pathname) {
 export function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { courses, tasks, user, quickSearch, setQuickSearch } = useApp();
+  const {
+    courses,
+    tasks,
+    user,
+    quickSearch,
+    setQuickSearch,
+    setQuickTaskOpen,
+  } = useApp();
   const { theme, setTheme } = useTheme();
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInputRef = useRef(null);
@@ -172,6 +179,17 @@ export function Layout() {
               onClick={toggleTheme}
             >
               {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+            </button>
+
+            <button
+              type="button"
+              className="btn dark-pill"
+              onClick={() => {
+                setQuickTaskOpen(true);
+                navigate('/tasks');
+              }}
+            >
+              + New Task
             </button>
           </div>
         </header>
