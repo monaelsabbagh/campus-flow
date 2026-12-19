@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useApp } from '../context/AppContext'
+import { useTheme } from '../context/ThemeContext';
+import { LoadingState, ErrorState } from '../components/ui/StateViews';
 function ProfileSettings() {
-  const { user, updateUser } = useApp();
+  const { theme, setTheme } = useTheme();
+ const { user, updateUser, loading, error, fetchAll } = useApp();
   const [draftName, setDraftName] = useState(null);
 
 const [draftEmail, setDraftEmail] = useState(null);
@@ -17,17 +20,31 @@ async function handleSave() {
         } catch { window.alert('Could not save changes. Please try again.'); }
         }
 
-  return <section className="panel"><h1>Profile & Settings</h1><p className="muted">Manage your student profile.</p>
+
+
+if (loading) return <LoadingState />;
+
+if (error) return <ErrorState message={error} onRetry={fetchAll} />;
+
+if (!user) return <p className="panel">No profile data yet.</p>;
+
+  return <div className="stack lg"><h1>Profile & Settings</h1><p className="muted">Manage your student profile.</p>
+  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
   <label className="white-row">Full Name <input value={draftName ?? user?.name ?? ''} onChange={(e) => setDraftName(e.target.value)} /></label>
 <label className="white-row">University Email <input type="email" value={draftEmail ?? user?.email ?? ''} onChange={(e) => setDraftEmail(e.target.value)} /></label>
 
 <label className="white-row">Major / Program <input value={draftMajor ?? user?.major ?? ''} onChange={(e) => setDraftMajor(e.target.value)} /></label>
 
 <label className="white-row">Current Semester <input value={draftSemester ?? user?.semester ?? ''} onChange={(e) => setDraftSemester(e.target.value)} /></label>
-
+</div>
+<div className="mt-4 flex justify-end">
 <button type="button" className="btn" onClick={handleSave}>Save Changes</button>
+</div>
+<section className="panel"><h2>Theme & Workspace Preferences</h2><p className="muted">Choose how your workspace looks.</p>
 
-  </section>;
+<button type="button" className="btn ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</button>
+
+  </section></div>;
 }
 
 export default ProfileSettings;
