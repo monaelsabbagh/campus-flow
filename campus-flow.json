@@ -13,6 +13,13 @@
       "code": "CS305",
       "instructor": "Prof. Karim Mansour",
       "description": "Relational modeling, normalization, SQL tuning, and transaction management."
+    },
+    {
+      "name": "compiler",
+      "code": "CS408",
+      "instructor": "Dr.Afaf",
+      "description": "learning how to build a compiler from scratch and applying the steps to make the  computer understand the code",
+      "id": "7ZQeWiB"
     }
   ],
   "tasks": [
@@ -51,7 +58,9 @@
     "name": "Student Member",
     "email": "student@campusflow.edu",
     "major": "Computer Science",
-    "semester": "Fall 2026"
+    "semester": "Fall 2026",
+    "id": "1",
+    "theme": "dark"
   },
   "$schema": "./node_modules/json-server/schema.json"
 }

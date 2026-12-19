@@ -1,91 +1,94 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { AlertTriangle, X } from 'lucide-react';
 
-function ConfirmDialog({ title, message, confirmLabel, cancelLabel, loading, onConfirm, onCancel }) {
-  const cancelRef = useRef(null);
+export function ConfirmModal({
+  open,
+  title = 'Confirm Action',
+  message = 'Are you sure you want to proceed? This action cannot be undone.',
+  confirmLabel = 'Delete',
+  cancelLabel = 'Cancel',
+  loading = false,
+  danger = true,
+  onConfirm,
+  onCancel,
+}) {
+  const cancelBtnRef = useRef(null);
 
-  // useRef: focus "Cancel" first, the safest choice for a destructive action
   useEffect(() => {
-    cancelRef.current?.focus();
-  }, []);
+    if (!open) return;
+    cancelBtnRef.current?.focus();
 
-  // Close on Escape (unless a request is running)
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape' && !loading) onCancel();
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !loading) {
+        onCancel?.();
+      }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onCancel, loading]);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, loading, onCancel]);
 
-  // createPortal: render the modal directly inside <body>
+  if (!open) return null;
+
+  const modalRoot = document.getElementById('modal-root') || document.body;
+
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !loading) onCancel();
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !loading) {
+          onCancel?.();
+        }
       }}
     >
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="confirm-modal-title"
-        aria-describedby="confirm-modal-message"
-        className="w-full max-w-sm rounded-3xl bg-[var(--surface)] p-6 text-[var(--text)] shadow-xl"
-      >
-        <h2 id="confirm-modal-title" className="text-lg font-bold">
-          {title}
-        </h2>
-        <p id="confirm-modal-message" className="mt-2 text-sm text-[var(--muted)]">
-          {message}
-        </p>
-
-        <div className="mt-6 flex justify-end gap-2">
+      <div className="modal-card modal-card-sm">
+        <div className="modal-header">
+          <div className="row gap">
+            <span className={`modal-icon-badge ${danger ? 'danger' : ''}`}>
+              <AlertTriangle size={18} />
+            </span>
+            <h2 id="confirm-modal-title" className="modal-title">
+              {title}
+            </h2>
+          </div>
           <button
             type="button"
-            ref={cancelRef}
-            className="btn ghost"
-            onClick={onCancel}
+            className="modal-close-btn"
+            aria-label="Close modal"
             disabled={loading}
+            onClick={onCancel}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <p className="modal-message">{message}</p>
+
+        <div className="modal-actions">
+          <button
+            ref={cancelBtnRef}
+            type="button"
+            className="btn ghost"
+            disabled={loading}
+            onClick={onCancel}
           >
             {cancelLabel}
           </button>
           <button
             type="button"
-            className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
-            onClick={onConfirm}
+            className={`btn ${danger ? 'danger' : ''}`}
             disabled={loading}
+            onClick={onConfirm}
           >
-            {loading ? 'Deleting...' : confirmLabel}
+            {loading ? 'Processing...' : confirmLabel}
           </button>
         </div>
       </div>
     </div>,
-    document.body
-  );
-}
-
-export function ConfirmModal({
-  open,
-  title = 'Are you sure?',
-  message,
-  confirmLabel = 'Delete',
-  cancelLabel = 'Cancel',
-  loading = false,
-  onConfirm,
-  onCancel,
-}) {
-  if (!open) return null;
-  return (
-    <ConfirmDialog
-      title={title}
-      message={message}
-      confirmLabel={confirmLabel}
-      cancelLabel={cancelLabel}
-      loading={loading}
-      onConfirm={onConfirm}
-      onCancel={onCancel}
-    />
+    modalRoot
   );
 }
 

@@ -28,11 +28,16 @@ export const profileApi = {
     const nextPayload = { ...DEFAULT_PROFILE, ...current, ...payload };
 
     try {
-      const { data } = await axiosClient.put(`/profile/${encodeURIComponent(id)}`, nextPayload);
+      const { data } = await axiosClient.patch('/profile', nextPayload);
       return data;
     } catch {
-      const { data } = await axiosClient.post('/profile', nextPayload);
-      return data;
+      try {
+        const { data } = await axiosClient.put('/profile', nextPayload);
+        return data;
+      } catch {
+        const { data } = await axiosClient.put(`/profile/${encodeURIComponent(id)}`, nextPayload);
+        return data;
+      }
     }
   },
 };
