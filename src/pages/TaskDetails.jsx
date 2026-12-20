@@ -1,22 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { tasksApi } from '../api/tasksApi';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/StateViews';
 import { PriorityBadge, StatusBadge } from '../components/ui/Badges';
 import ConfirmModal from '../components/ui/ConfirmModal';
-import EditTaskModal from '../components/details/EditTaskModal';
-import { STATUSES } from '../components/details/formConfig';
+import FeedbackBanner from '../components/ui/FeedbackBanner';
+import TaskFormModal from '../components/tasks/TaskFormModal';
+import { TASK_STATUSES, isTaskOverdue } from '../utils/taskHelpers';
 
 // axiosClient turns a 404 response into this message
 const NOT_FOUND_MESSAGE = 'Resource not found';
-
-const noticeClass = (type) =>
-  `rounded-xl px-4 py-3 text-sm font-medium ${
-    type === 'success'
-      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200'
-      : 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300'
-  }`;
 
 function Detail({ label, children }) {
   return (
@@ -43,8 +37,8 @@ function TaskDetailsContent({ id }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
-  const [notice, setNotice] = useState(null);
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const [feedback, setFeedback] = useState(null);
+  const dismissFeedback = useCallback(() => setFeedback(null), []);
 
   // GET /tasks/:id
   useEffect(() => {
@@ -64,13 +58,6 @@ function TaskDetailsContent({ id }) {
     };
   }, [id, reloadKey]);
 
-  // Auto-hide the success / error message
-  useEffect(() => {
-    if (!notice) return undefined;
-    const timer = setTimeout(() => setNotice(null), 3500);
-    return () => clearTimeout(timer);
-  }, [notice]);
-
   const handleRetry = () => {
     setData({ status: 'loading' });
     setReloadKey((k) => k + 1);
@@ -79,7 +66,7 @@ function TaskDetailsContent({ id }) {
   const handleEdit = async (payload) => {
     const updated = await updateTask(id, payload);
     setData((prev) => ({ ...prev, task: updated }));
-    setNotice({ type: 'success', text: 'Task updated.' });
+    setFeedback({ type: 'success', message: 'Task updated.' });
   };
 
   // PATCH /tasks/:id  (status only)
@@ -89,9 +76,9 @@ function TaskDetailsContent({ id }) {
     try {
       const updated = await updateTask(id, { status });
       setData((prev) => ({ ...prev, task: updated }));
-      setNotice({ type: 'success', text: `Status changed to ${status}.` });
+      setFeedback({ type: 'success', message: `Status changed to ${status}.` });
     } catch (err) {
-      setNotice({ type: 'error', text: err.message });
+      setFeedback({ type: 'error', message: err.message });
     } finally {
       setStatusBusy(false);
     }
@@ -105,7 +92,7 @@ function TaskDetailsContent({ id }) {
     } catch (err) {
       setConfirmOpen(false);
       setDeleting(false);
-      setNotice({ type: 'error', text: err.message });
+      setFeedback({ type: 'error', message: err.message });
     }
   };
 
@@ -127,7 +114,7 @@ function TaskDetailsContent({ id }) {
 
   const { task } = data;
   const course = courses.find((c) => String(c.id) === String(task.courseId));
-  const overdue = task.dueDate && task.dueDate < today && task.status !== 'Completed';
+  const overdue = isTaskOverdue(task);
 
   return (
     <div className="stack lg">
@@ -135,11 +122,7 @@ function TaskDetailsContent({ id }) {
         ← Back to tasks
       </Link>
 
-      {notice && (
-        <p role="status" className={noticeClass(notice.type)}>
-          {notice.text}
-        </p>
-      )}
+      <FeedbackBanner feedback={feedback} onDismiss={dismissFeedback} />
 
       <section className="panel stack lg">
         <div className="row between wrap gap">
@@ -190,7 +173,7 @@ function TaskDetailsContent({ id }) {
       <section className="panel stack">
         <h3>Change status</h3>
         <div role="group" aria-label="Change status" className="flex flex-wrap gap-2">
-          {STATUSES.map((s) => {
+          {TASK_STATUSES.map((s) => {
             const active = task.status === s;
             return (
               <button
@@ -212,9 +195,9 @@ function TaskDetailsContent({ id }) {
         </div>
       </section>
 
-      <EditTaskModal
+      <TaskFormModal
         open={editOpen}
-        task={task}
+        initialTask={task}
         courses={courses}
         onClose={() => setEditOpen(false)}
         onSubmit={handleEdit}
