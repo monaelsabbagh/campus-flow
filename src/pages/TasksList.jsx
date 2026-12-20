@@ -6,7 +6,6 @@ import { ConfirmModal} from '../components/ui/ConfirmModal';
 import TaskFiltersBar from '../components/tasks/TaskFiltersBar';
 import TaskRow from '../components/tasks/TaskRow';
 import TaskFormModal from '../components/tasks/TaskFormModal';
-import ConfirmDeleteModal from '../components/tasks/ConfirmDeleteModal';
 import {
   DEFAULT_FILTERS,
   countActiveFilters,
