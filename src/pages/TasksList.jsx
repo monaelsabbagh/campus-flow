@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/StateViews';
+import { ConfirmModal} from '../components/ui/ConfirmModal';
 import TaskFiltersBar from '../components/tasks/TaskFiltersBar';
 import TaskRow from '../components/tasks/TaskRow';
 import TaskFormModal from '../components/tasks/TaskFormModal';
@@ -257,20 +258,22 @@ export default function TasksList() {
         onClose={closeFormModal}
         onSubmit={handleFormSubmit}
       />
+      
+   <ConfirmModal
+    open={Boolean(taskToDelete)}
+    title="Delete task?"
+    message={
+        taskToDelete
+            ? `"${taskToDelete.title}" will be deleted. This can't be undone.`
+            : ""
+    }
+    confirmLabel="Delete task"
+    loading={deleting}
+    onConfirm={handleConfirmDelete}
+    onCancel={() => setTaskToDelete(null)}
+/>
+      
 
-      <ConfirmDeleteModal
-        open={Boolean(taskToDelete)}
-        title="Delete Task"
-        message={
-          taskToDelete
-            ? `Are you sure you want to delete "${taskToDelete.title}"? This action cannot be undone.`
-            : ''
-        }
-        loading={deleting}
-        error={deleteError}
-        onCancel={closeDeleteModal}
-        onConfirm={handleConfirmDelete}
-      />
     </div>
   );
-}
+} 
