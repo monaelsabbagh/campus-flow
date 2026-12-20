@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { coursesApi } from '../api/coursesApi';
@@ -6,17 +6,11 @@ import { tasksApi } from '../api/tasksApi';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/StateViews';
 import { PriorityBadge, StatusBadge } from '../components/ui/Badges';
 import ConfirmModal from '../components/ui/ConfirmModal';
-import EditCourseModal from '../components/details/EditCourseModal';
+import FeedbackBanner from '../components/ui/FeedbackBanner';
+import { CourseFormModal } from '../components/courses/CourseFormModal';
 
 // axiosClient turns a 404 response into this message
 const NOT_FOUND_MESSAGE = 'Resource not found';
-
-const noticeClass = (type) =>
-  `rounded-xl px-4 py-3 text-sm font-medium ${
-    type === 'success'
-      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200'
-      : 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300'
-  }`;
 
 function CourseDetailsContent({ id }) {
   const navigate = useNavigate();
@@ -27,7 +21,8 @@ function CourseDetailsContent({ id }) {
   const [editOpen, setEditOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [notice, setNotice] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+  const dismissFeedback = useCallback(() => setFeedback(null), []);
 
   // GET /courses/:id and GET /tasks?courseId=:id
   useEffect(() => {
@@ -46,13 +41,6 @@ function CourseDetailsContent({ id }) {
     };
   }, [id, reloadKey]);
 
-  // Auto-hide the success / error message
-  useEffect(() => {
-    if (!notice) return undefined;
-    const timer = setTimeout(() => setNotice(null), 3500);
-    return () => clearTimeout(timer);
-  }, [notice]);
-
   const handleRetry = () => {
     setData({ status: 'loading' });
     setReloadKey((k) => k + 1);
@@ -61,7 +49,7 @@ function CourseDetailsContent({ id }) {
   const handleEdit = async (payload) => {
     const updated = await updateCourse(id, payload);
     setData((prev) => ({ ...prev, course: updated }));
-    setNotice({ type: 'success', text: 'Course updated.' });
+    setFeedback({ type: 'success', message: 'Course updated.' });
   };
 
   const handleDelete = async () => {
@@ -72,7 +60,7 @@ function CourseDetailsContent({ id }) {
     } catch (err) {
       setConfirmOpen(false);
       setDeleting(false);
-      setNotice({ type: 'error', text: err.message });
+      setFeedback({ type: 'error', message: err.message });
     }
   };
 
@@ -102,11 +90,7 @@ function CourseDetailsContent({ id }) {
         ← Back to courses
       </Link>
 
-      {notice && (
-        <p role="status" className={noticeClass(notice.type)}>
-          {notice.text}
-        </p>
-      )}
+      <FeedbackBanner feedback={feedback} onDismiss={dismissFeedback} />
 
       <section className="panel stack lg">
         <div className="row between wrap gap">
@@ -173,9 +157,9 @@ function CourseDetailsContent({ id }) {
         )}
       </section>
 
-      <EditCourseModal
+      <CourseFormModal
         open={editOpen}
-        course={course}
+        initialCourse={course}
         onClose={() => setEditOpen(false)}
         onSubmit={handleEdit}
       />
